@@ -5,14 +5,14 @@
    - Clears previous cache versions on activate, so a stale build cannot
      keep showing the old checklist/header code.
    ========================================================= */
-const SW_VERSION = '20261127g';
+const SW_VERSION = '20261127i';
 const CACHE_NAME = 'pe-checklist-shell-' + SW_VERSION;
 const SHELL = [
   './',
   './index.html',
   './syles.css',
   './gas-api.js?v=20261127c',
-  './app.js?v=20261127g'
+  './app.js?v=20261127i'
 ];
 
 self.addEventListener('install', event => {
@@ -38,7 +38,9 @@ self.addEventListener('activate', event => {
 
 async function networkFirst(request, fallbackUrl) {
   try {
-    const response = await fetch(request);
+    // Bypass the browser's HTTP cache as well. Otherwise a normal reload can
+    // reuse an old index.html/app.js even though this worker is network-first.
+    const response = await fetch(request, { cache: 'no-store' });
     if (response && response.ok) {
       const copy = response.clone();
       caches.open(CACHE_NAME).then(cache => cache.put(request, copy)).catch(() => {});
