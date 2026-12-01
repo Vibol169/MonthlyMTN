@@ -692,11 +692,32 @@ window.openAccountModal = function() {
   $('#accUsername').text('@' + currentUser.username);
   $('#accRole').text(roleLabel(currentUser.role));
   $('#accGroup').text(currentUser.group ? 'ក្រុម: ' + currentUser.group : '');
+  // Always start from the normal logout button, not a previous confirmation.
+  $('#logoutBtn').show();
+  $('#logoutConfirmBox').hide();
   if(!accountModalInstance) accountModalInstance = new bootstrap.Modal(document.getElementById('accountModal'));
   accountModalInstance.show();
 };
 
-window.doLogout = async function(){
+window.requestLogout = function() {
+  $('#logoutBtn').hide();
+  $('#logoutConfirmBox').show();
+};
+
+window.cancelLogout = function() {
+  $('#logoutConfirmBox').hide();
+  $('#logoutBtn').show();
+};
+
+window.doLogout = async function(confirmed){
+  // Require the explicit Confirm button; opening logout alone must not sign out.
+  if (confirmed !== true) {
+    if (currentUser) {
+      window.openAccountModal();
+      window.requestLogout();
+    }
+    return;
+  }
   if (accountModalInstance) accountModalInstance.hide();
   $('.modal-backdrop').remove();
   $('body').removeClass('modal-open');
@@ -862,8 +883,8 @@ const BOOTSTRAP_CACHE_KEY = 'bootstrapCache_v4';
 /* Read v3 as a migration fallback: that was the cache key used right before
    this build. Reusing it avoids a completely cold first load after an update. */
 const BOOTSTRAP_CACHE_KEYS = [BOOTSTRAP_CACHE_KEY, 'bootstrapCache_v3'];
-/* The cache is rendered immediately and refreshed in the background, so age
-   is only a safety limit — not a reason to sit on the spinner for 10 seconds. */
+/* The cache is only used when the device is offline, so a wider age window is
+   acceptable. Online boot always waits for a fresh server bootstrap. */
 const BOOTSTRAP_CACHE_MAX_AGE = 7 * 24 * 60 * 60 * 1000;
 
 function readBootstrapCache(){
@@ -887,7 +908,8 @@ function readBootstrapCache(){
 }
 
 /* Keep the cached dataset when the same user signs in again with a new token.
-   Deleting it on every login made each new session a cold, slow bootstrap. */
+   It is no longer painted on an online boot, but it remains available as the
+   offline fallback for that user. */
 function keepBootstrapCacheForUser(username){
   const who = String(username || '').trim().toLowerCase();
   if (!who) return;
@@ -950,41 +972,36 @@ function scheduleExtendedData(delay){
 function bootLoad(){
   if (!authToken) { showLogin(); return; } // ★ ADD THIS LINE
   bootMark('boot-start');
-  
-  const cacheHit = readBootstrapCache();
+
+  /* A hard refresh must never paint the localStorage snapshot first: that made
+     the app show the data from the moment of login until the background sync
+     finished. Online, always wait for the fresh bootstrap. The cache is now
+     only an offline fallback, so it is not even parsed while online. */
+  const cacheHit = navigator.onLine === false ? readBootstrapCache() : null;
 
   if (cacheHit && cacheHit.obj) {
     const cached = cacheHit.obj;
     try {
       const cachedAt = parseFloat(cached.savedAt) || 0;
       if (BOOT_PERF_ON) {
-        bootMark('cache-hit', { key: cacheHit.key, ageSec: cachedAt ? Math.round((Date.now() - cachedAt) / 1000) : 0 });
+        bootMark('offline-cache-hit', { key: cacheHit.key, ageSec: cachedAt ? Math.round((Date.now() - cachedAt) / 1000) : 0 });
       }
       // Promote a v3 hit to v4 before removing savedAt from the object.
       if (cacheHit.key !== BOOTSTRAP_CACHE_KEY) {
         try { LS.set(BOOTSTRAP_CACHE_KEY, JSON.stringify(cached)); } catch (_) {}
       }
       delete cached.savedAt;
-      applyBootstrap(cached.monthly, cached.daily);
-      hideLoading();          // cached data is on screen — never keep the spinner
-      showApp();              // (showApp clears the overlay + the watchdog too)
-      // Freshness refresh runs after the first screen is interactive; the
-      // heavy 365-day "extended" history waits even longer so it cannot
-      // compete with the initial paint on a slow mobile connection.
-      setTimeout(() => {
-        // The template sheet can be edited manually (no global version bump).
-        // Bypass the server's "unchanged" shortcut for an old cache so new
-        // Weekly headers/items arrive in the background.
-        if (!cachedAt || Date.now() - cachedAt > 60000) {
-          try { localStorage.removeItem('_gVersion'); } catch (_) {}
-        }
-        fetchBothDatasets(true);
-      }, 1200);
-      scheduleExtendedData(20000);
-      return;
+      if (applyBootstrap(cached.monthly, cached.daily)) {
+        hideLoading();
+        showApp();
+        showAlert('គ្មានអ៊ីនធឺណិត — បង្ហាញទិន្នន័យចាស់ដែលបានរក្សាទុក', 'warning');
+        scheduleExtendedData(20000);
+        return;
+      }
+      BOOTSTRAP_CACHE_KEYS.forEach(k => { try { LS.del(k); } catch (_) {} });
     } catch (e) {
       // A cache that cannot be applied must not block the load
-      console.warn('[Boot] cached bootstrap could not be applied — refetching', e);
+      console.warn('[Boot] offline bootstrap could not be applied — refetching', e);
       BOOTSTRAP_CACHE_KEYS.forEach(k => { try { LS.del(k); } catch (_) {} });
     }
   }
