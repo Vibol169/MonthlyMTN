@@ -32,7 +32,7 @@
 
 <!-- Start the biggest script download as early as possible.
      Bump the ?v= stamp whenever app.js changes so browsers do not keep an old copy. -->
-<link rel="preload" as="script" href="app.js?v=20261127i">
+<link rel="preload" as="script" href="app.js?v=20261127j">
 
 <!-- Custom Styles (bundled) — generated from syles.css by inline-css.js.
      Kept inline so a missing syles.css file can never break the UI again.
@@ -1366,6 +1366,27 @@ body.dark-mode .photo-chip { background: #101722; border-color: #33415c; color: 
   </div>
 </div>
 
+<!-- App Exit Confirmation (browser Back / swipe back) -->
+<div class="modal fade" id="appExitConfirmModal" tabindex="-1" aria-labelledby="appExitConfirmTitle" aria-hidden="true">
+  <div class="modal-dialog modal-sm modal-dialog-centered">
+    <div class="modal-content" style="background:var(--card-bg);color:var(--text-color);">
+      <div class="modal-body text-center py-4">
+        <i class="bi bi-box-arrow-left" style="font-size:2.5rem;color:#dc3545;"></i>
+        <h5 class="mt-2 mb-1" id="appExitConfirmTitle">ចាកចេញពីកម្មវិធី?</h5>
+        <p class="text-muted small mb-0">តើអ្នកប្រាកដជាចង់បិទកម្មវិធីមែនទេ?</p>
+      </div>
+      <div class="modal-footer justify-content-center" style="border-top:1px solid var(--border-color);">
+        <button type="button" class="btn btn-sm btn-outline-secondary flex-fill" onclick="cancelAppExit()">
+          Cancel
+        </button>
+        <button type="button" class="btn btn-sm btn-danger flex-fill" onclick="confirmAppExit()">
+          Confirm
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- ==========================================
      ASSIGN DIALOG (Monthly – Admin)
      ========================================== -->
@@ -1457,14 +1478,14 @@ body.dark-mode .photo-chip { background: #101722; border-color: #33415c; color: 
 <script defer src="gas-api.js?v=20261127c"></script>
 
 <!-- App Logic (Extracted) -->
-<script defer src="app.js?v=20261127i"></script>
+<script defer src="app.js?v=20261127j"></script>
 
 <!-- Project 2 Service Worker Registration -->
 <script>
   // Only register if NOT inside Google Apps Script
   if (window.location.hostname.indexOf('google') === -1 && 'serviceWorker' in navigator) {
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw-project2.js?v=20261127i', { scope: './', updateViaCache: 'none' })
+      navigator.serviceWorker.register('./sw-project2.js?v=20261127j', { scope: './', updateViaCache: 'none' })
         .then(reg => { reg.update().catch(() => {}); console.log('Project 2 Service Worker registered!', reg); })
         .catch(err => console.log('Project 2 Service Worker registration failed:', err));
     });
