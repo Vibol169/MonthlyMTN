@@ -763,6 +763,7 @@ window.doLogout = async function(confirmed){
 
 function showLogin(){ 
   hideLoading();
+  disarmAppExitGuard();
   resetDailyHistoryWindow();
   $('#app').hide(); $('#bottomNav').hide(); $('#topHeader').hide(); 
   $('#sideNav').removeClass('open'); $('#sideNavBackdrop').removeClass('show'); $('body').removeClass('sidebar-open');
@@ -789,6 +790,7 @@ window.handleSessionExpired = function() {
   $('body').removeClass('sidebar-open');
 
   // 3. Hide App & Show Login
+  disarmAppExitGuard();
   $('#app').hide(); 
   $('#bottomNav').hide(); 
   $('#topHeader').hide();
@@ -832,6 +834,131 @@ function showApp(){
   renderBottomNav(); 
   showPage('home');
   autoRegisterPush();
+  armAppExitGuard();
+}
+
+/* =========================================================
+   BACK / SWIPE-BACK EXIT GUARD
+   ========================================================= */
+let appExitGuardArmed = false;
+let appExitPromptOpen = false;
+let appExitAllowExit = false;
+let appExitModalInstance = null;
+let appExitListenersBound = false;
+
+function bindAppExitGuard(){
+  if (appExitListenersBound) return;
+  appExitListenersBound = true;
+  window.addEventListener('popstate', handleAppBack);
+  window.addEventListener('pageshow', function(e){
+    // Restored from the browser's back-forward cache: arm the guard again.
+    if (e.persisted && authToken && APP.loaded) {
+      appExitAllowExit = false;
+      appExitPromptOpen = false;
+      armAppExitGuard();
+    }
+  });
+}
+
+function armAppExitGuard(){
+  bindAppExitGuard();
+  if (appExitAllowExit) return;
+  try {
+    if (window.history.state && window.history.state.__peExitGuard) {
+      appExitGuardArmed = true;
+      return;
+    }
+    window.history.pushState({ __peExitGuard: true }, '', window.location.href);
+    appExitGuardArmed = true;
+  } catch (e) {
+    appExitGuardArmed = false;
+    console.warn('[ExitGuard] could not arm back guard:', e);
+  }
+}
+
+function closeTopAppOverlay(){
+  const modals = document.querySelectorAll('.modal.show');
+  for (let i = modals.length - 1; i >= 0; i--) {
+    if (modals[i].id === 'appExitConfirmModal') continue;
+    const inst = bootstrap.Modal.getInstance(modals[i]);
+    if (inst) inst.hide();
+    else {
+      const closeBtn = modals[i].querySelector('[data-bs-dismiss="modal"]');
+      if (closeBtn) closeBtn.click();
+      else $(modals[i]).modal('hide');
+    }
+    return true;
+  }
+  if ($('#sideNav').hasClass('open')) { window.toggleSideNav(); return true; }
+  if ($('#settingsPanel').hasClass('visible')) { $('#settingsPanel').removeClass('visible'); return true; }
+  return false;
+}
+
+function showAppExitConfirm(){
+  if (appExitPromptOpen) return;
+  const el = document.getElementById('appExitConfirmModal');
+  if (!el) {
+    // Old cached index.html fallback: still require an explicit choice.
+    if (window.confirm('តើអ្នកប្រាកដជាចង់បិទកម្មវិធីមែនទេ?')) window.confirmAppExit();
+    return;
+  }
+  appExitPromptOpen = true;
+  if (!appExitModalInstance) {
+    appExitModalInstance = new bootstrap.Modal(el, { backdrop: 'static', keyboard: false });
+  }
+  appExitModalInstance.show();
+}
+
+function handleAppBack(e){
+  if (appExitAllowExit || !appExitGuardArmed) return;
+  // Forward navigation onto the guard entry is not an exit attempt.
+  if (e && e.state && e.state.__peExitGuard) return;
+  // The guard entry was popped. Re-add it before showing anything so a second
+  // back/swipe cannot leave the app while the confirmation is open.
+  appExitGuardArmed = false;
+  armAppExitGuard();
+  if (appExitPromptOpen) return;
+  if (closeTopAppOverlay()) return;
+  showAppExitConfirm();
+}
+
+window.cancelAppExit = function(){
+  appExitPromptOpen = false;
+  if (appExitModalInstance) appExitModalInstance.hide();
+};
+
+window.confirmAppExit = function(){
+  appExitPromptOpen = false;
+  if (appExitModalInstance) appExitModalInstance.hide();
+  appExitAllowExit = true;
+  appExitGuardArmed = false;
+
+  // We are on the guard entry. Skip the app's own entry and go to the page
+  // before it. In an installed PWA there may be no earlier entry, so close()
+  // is the fallback.
+  setTimeout(function(){
+    try { window.history.go(-2); } catch (e) {}
+    setTimeout(function(){
+      if (!document.hidden) {
+        try { window.close(); } catch (e) {}
+        // Some browsers do not allow a script to close an installed PWA.
+        setTimeout(function(){
+          if (!document.hidden && typeof showAlert === 'function') {
+            showAlert('សូមចុច Back ម្តងទៀតដើម្បីបិទកម្មវិធី', 'info');
+          }
+        }, 300);
+      }
+    }, 300);
+  }, 150);
+};
+
+function disarmAppExitGuard(){
+  appExitGuardArmed = false;
+  appExitPromptOpen = false;
+  appExitAllowExit = false;
+  if (appExitModalInstance) {
+    try { appExitModalInstance.hide(); } catch (e) {}
+  }
 }
 
 function renderBottomNav(){
