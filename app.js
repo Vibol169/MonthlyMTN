@@ -12137,7 +12137,7 @@ function buildFCCReportBody(sub) {
 
   // 👇 DYNAMIC TITLE BASED ON COMPANY 👇
   let managerTitle = 'អតិថិជន';
-  let managerRole = 'ប្រធានសេវាដ្ឋាន';
+  let managerRole = 'បច្ចេកទេស';
 
   if (compName === 'PORT STEVEDORING COMPANY LIMITED') {
     managerTitle = 'អតិថិជន';
