@@ -12141,7 +12141,7 @@ function buildFCCReportBody(sub) {
 
   if (compName === 'PORT STEVEDORING COMPANY LIMITED') {
     managerTitle = 'អតិថិជន';
-    managerRole = 'នាយកក្រុមហ៊ុន'; 
+    managerRole = 'បច្ចេកទេស'; 
   } else if (compName === 'PMNT') {
     managerTitle = 'អតិថិជន';
     managerRole = 'នាយកគ្រប់គ្រង'; 
@@ -12901,8 +12901,8 @@ function buildTCCMonthlyReportBody(ym) {
 
     sig1 = makeSigCol('អនុញ្ញាតដោយ', 'យ៉ឹម ជឿន', 'នាយកក្រុមហ៊ុន');
     sig2 = makeSigCol('ត្រូតពិនិត្យដោយ', 'អ៊ុច សាំងឡី', 'ប្រធានក្រុម');
-    sig3 = makeSigCol('អតិថិជន', 'ហៃ ម៉ារ៉ាឌី', 'ប្រធានសេវាដ្ឋាន');
-    sig4 = makeSigCol('អនុញ្ញាតដោយ', 'សេង គន្ធា', 'អគ្គនាយករដ្ឋបច្ចេកទេស');
+    sig3 = makeSigCol('អតិថិជន', 'ងន ឌីម៉៉ង់', 'បច្ចេកទេស');
+    sig4 = makeSigCol('អនុញ្ញាតដោយ', 'សេង គន្ធា', 'អគ្គនាយករងបច្ចេកទេស');
 
   } else if (selectedCompany === 'PORT STEVEDORING COMPANY LIMITED') {
     reportTitle = 'របាយការណ៍បូកសរុបការងារថែទាំ FCC ប្រចាំខែ';
@@ -12914,9 +12914,9 @@ function buildTCCMonthlyReportBody(ym) {
     customerPhone = '+855 89 987 709';
     is4Sigs = false; // 👈 3 Signatures
 
-    sig1 = makeSigCol('អនុញ្ញាតដោយ', 'Name 1', 'នាយកក្រុមហ៊ុន');
-    sig2 = makeSigCol('ត្រូតពិនិត្យដោយ', 'Name 2', 'ប្រធានក្រុម');
-    sig3 = makeSigCol('អតិថិជន', 'Name 3', 'នាយកក្រុមហ៊ុន');
+    sig1 = makeSigCol('អនុញ្ញាតដោយ', 'យ៉ឹម ជឿន', 'នាយកក្រុមហ៊ុន');
+    sig2 = makeSigCol('ត្រូតពិនិត្យដោយ', 'អ៊ុច សាំងឡី', 'ប្រធានក្រុម');
+    sig3 = makeSigCol('អតិថិជន', 'ងន ឌីម៉៉ង់', 'បច្ចេកទេស');
     sig4 = '';
 
   } else if (selectedCompany === 'PMNT') {
@@ -12947,8 +12947,8 @@ function buildTCCMonthlyReportBody(ym) {
 
     sig1 = makeSigCol('អនុញ្ញាតដោយ', 'យ៉ឹម ជឿន', 'នាយកក្រុមហ៊ុន');
     sig2 = makeSigCol('ត្រូតពិនិត្យដោយ', 'អ៊ុច សាំងឡី', 'ប្រធានក្រុម');
-    sig3 = makeSigCol('អតិថិជន', 'ហៃ ម៉ារ៉ាឌី', 'ប្រធានសេវាដ្ឋាន');
-    sig4 = makeSigCol('អនុញ្ញាតដោយ', 'សេង គន្ធា', 'អគ្គនាយករដ្ឋបច្ចេកទេស');
+    sig3 = makeSigCol('អតិថិជន', 'ងន ឌីម៉ង់', 'បច្ចេកទេស');
+    sig4 = makeSigCol('អនុញ្ញាតដោយ', 'សេង គន្ធា', 'អគ្គនាយករងបច្ចេកទេស');
   }
 
   // 👇 DYNAMICALLY ADJUST COLUMN WIDTHS BASED ON SIGNATURE COUNT 👇
